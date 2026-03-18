@@ -166,15 +166,12 @@ const loading = ref(true)
 const accountError = ref<string | null>(null)
 
 onMounted(async () => {
-  const token = activeSessionStore.activeUser?.accessToken
-  if (token) {
-    try {
-      const details = await getAccountDetails(token)
-      accountBalance.value = details.balance
-      accountNumber.value = details.accountNumber
-    } catch {
-      accountError.value = 'Unable to load account details'
-    }
+  try {
+    const details = await getAccountDetails()
+    accountBalance.value = details.balance
+    accountNumber.value = details.accountNumber
+  } catch {
+    accountError.value = 'Unable to load account details'
   }
   loading.value = false
 })

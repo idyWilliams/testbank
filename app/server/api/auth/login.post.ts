@@ -13,11 +13,23 @@ export default defineEventHandler(async (event) => {
       }
     )
 
-    if ('error' in response && response.error) {
+    if ('error' in response && response?.error) {
       throw createError({ statusCode: 401, statusMessage: 'Username or password incorrect' })
     }
 
-    return response
+    const { accessToken, hasPin } = response as { accessToken: string; hasPin: boolean }
+
+    return {
+      user: {
+        id: body.username,
+        firstName: body.username,
+      },
+      accessToken,
+      refreshToken: `${accessToken}-refresh`,
+      accessTokenExpiresAt: Date.now() + 5 * 60 * 1000,
+      refreshTokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000,
+      hasPin
+    }
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'statusCode' in err) throw err
     throw createError({ statusCode: 401, statusMessage: 'Username or password incorrect' })

@@ -72,10 +72,15 @@ const loading = ref(false)
 async function onLoginSubmit(payload: { username: string; password: string }) {
   loading.value = true
   try {
-    const { accessToken, hasPin } = await login(payload)
-    activeSessionStore.setUser(
-      new User({ id: payload.username,firstName: payload.username,lastName: '',accessToken,hasPin})
-    )
+    const res = await login(payload)
+    activeSessionStore.setSession({
+      user: new User({ id: res.user.id, firstName: res.user.firstName, lastName: '' }),
+      accessToken: res.accessToken,
+      refreshToken: res.refreshToken,
+      accessTokenExpiresAt: res.accessTokenExpiresAt,
+      refreshTokenExpiresAt: res.refreshTokenExpiresAt,
+      hasPin: res.hasPin
+    })
     toast.add({ title: 'Welcome back!',description: 'You have successfully signed in.',color: 'success'})
     await navigateTo('/dashboard')
   } catch {
