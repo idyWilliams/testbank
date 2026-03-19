@@ -93,7 +93,7 @@
         </div>
       </template>
 
-      <div v-if="loading" class="space-y-4">
+      <div v-if="loading || transactionsStore.loading" class="space-y-4">
         <USkeleton v-for="i in 3" :key="i" class="h-16 w-full" />
       </div>
       <div v-else-if="recentTransactions.length === 0" class="py-12 text-center">
@@ -116,7 +116,7 @@
             </div>
             <div>
               <p class="font-medium text-gray-900 dark:text-white">
-                {{ tx.type === 'credit' ? 'Received from' : 'Sent to' }} ••••{{ tx.toAccount.slice(-4) }}
+                {{ tx.narration || (tx.type === 'credit' ? 'Received from' : 'Sent to') }} {{ tx.toAccount ? '••••' + tx.toAccount.slice(-4) : '' }}
               </p>
               <p class="text-sm text-gray-500 dark:text-gray-400">
                 {{ formatDate(tx.date) }}
@@ -156,14 +156,20 @@
 </template>
 
 <script setup lang="ts">
+import { useTransactionsStore } from '~/stores/transactions'
+
 const activeSessionStore = useActiveSessionStore()
+const transactionsStore = useTransactionsStore()
 const { baseUrl, getAccountDetails } = useApi()
 
 const accountBalance = ref(0)
 const accountNumber = ref('••••••••••')
-const recentTransactions = ref< Array<{ id: string; amount: number; toAccount: string; date: string; type: 'credit' | 'debit' }> >([])
 const loading = ref(true)
 const accountError = ref<string | null>(null)
+
+const recentTransactions = computed(() => {
+  return transactionsStore.transactions.slice(0, 5)
+})
 
 onMounted(async () => {
   try {
@@ -173,6 +179,9 @@ onMounted(async () => {
   } catch {
     accountError.value = 'Unable to load account details'
   }
+  
+  await transactionsStore.fetchTransactions()
+  
   loading.value = false
 })
 

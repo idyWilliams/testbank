@@ -30,7 +30,6 @@ export default defineEventHandler(async (event) => {
       refreshTokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000,
     }
   } catch (err: unknown) {
-    if (err && typeof err === 'object' && 'statusCode' in err) throw err
-    throw createError({ statusCode: 401, statusMessage: 'Invalid refresh token' })
+    throw createError({ statusCode: 401, statusMessage: 'Invalid or expired refresh token' })
   }
 })
