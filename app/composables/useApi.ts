@@ -24,6 +24,20 @@ export interface AccountDetails {
   balance: number
 }
 
+export interface NameEnquiryResponse {
+  accountName: string
+  accountNumber: string
+}
+
+export interface TransferResponse {
+  success?: boolean
+  newBalance?: number
+  reference?: string
+  message?: string
+  status?: string
+  [key: string]: any
+}
+
 export function useApi() {
   const activeSessionStore = useActiveSessionStore()
 
@@ -111,9 +125,34 @@ export function useApi() {
     return useAuthorizedFetch<AccountDetails>('/api/account/get-details')
   }
 
+  async function nameEnquiry(accountNumber: string): Promise<NameEnquiryResponse> {
+    return useAuthorizedFetch<NameEnquiryResponse>(`/api/account/name-enquiry?accountNumber=${encodeURIComponent(accountNumber)}`)
+  }
+
+  async function transferFunds(payload: {
+    amount: number
+    toAccount: string
+    pin: string
+  }): Promise<TransferResponse> {
+    return useAuthorizedFetch<TransferResponse>('/api/account/transfer', {
+      method: 'POST',
+      body: payload,
+    })
+  }
+
+  async function setTransactionPin(pin: string): Promise<void> {
+    await useAuthorizedFetch<void>('/api/account/set-pin', {
+      method: 'POST',
+      body: { pin },
+    })
+  }
+
   return {
     login,
     getAccountDetails,
+    nameEnquiry,
+    transferFunds,
+    setTransactionPin,
     useAuthorizedFetch,
     baseUrl: API_BASE,
   }

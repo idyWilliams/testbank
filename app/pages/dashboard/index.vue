@@ -19,19 +19,19 @@
               <span class="text-sm font-medium text-white/90">Available Balance</span>
             </div>
           </div>
-          <div v-if="loading" class="space-y-2">
+          <div v-if="accountStore.loading" class="space-y-2">
             <USkeleton class="h-12 w-48" />
             <USkeleton class="h-4 w-32" />
           </div>
-          <div v-else-if="accountError" class="text-sm text-white/90">
-            {{ accountError }}
+          <div v-else-if="accountStore.error" class="text-sm text-white/90">
+            {{ accountStore.error }}
           </div>
           <div v-else>
             <p class="text-3xl font-bold tracking-tight sm:text-4xl">
-              {{ formatCurrency(accountBalance) }}
+              {{ formatCurrency(accountStore.balance) }}
             </p>
             <p class="mt-1 text-sm text-white/80">
-              Account • {{ accountNumber }}
+              Account • {{ accountStore.accountNumber }}
             </p>
           </div>
           <div class="flex gap-3">
@@ -157,32 +157,22 @@
 
 <script setup lang="ts">
 import { useTransactionsStore } from '~/stores/transactions'
+import { useAccountStore } from '~/stores/account'
 
 const activeSessionStore = useActiveSessionStore()
 const transactionsStore = useTransactionsStore()
-const { baseUrl, getAccountDetails } = useApi()
-
-const accountBalance = ref(0)
-const accountNumber = ref('••••••••••')
-const loading = ref(true)
-const accountError = ref<string | null>(null)
+const accountStore = useAccountStore()
+const { baseUrl } = useApi()
 
 const recentTransactions = computed(() => {
   return transactionsStore.transactions.slice(0, 5)
 })
 
 onMounted(async () => {
-  try {
-    const details = await getAccountDetails()
-    accountBalance.value = details.balance
-    accountNumber.value = details.accountNumber
-  } catch {
-    accountError.value = 'Unable to load account details'
-  }
-  
-  await transactionsStore.fetchTransactions()
-  
-  loading.value = false
+  await Promise.all([
+    accountStore.fetchAccountDetails(),
+    transactionsStore.fetchTransactions(),
+  ])
 })
 
 function formatCurrency(amount: number) {
