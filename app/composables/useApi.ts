@@ -49,7 +49,9 @@ export function useApi() {
     let isExpired = false
     if (accessTokenExpiresAt) {
       const expiry = new Date(accessTokenExpiresAt).getTime()
-      if (Date.now() > expiry - 60000) {
+      // Only treat as expired if past the absolute expiry time. 
+      // This allows useSessionManager's 60s warning window to show the modal first.
+      if (Date.now() > expiry) {
         isExpired = true
       }
     } else {

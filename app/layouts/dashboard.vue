@@ -33,6 +33,9 @@
     </UDashboardSidebar>
 
     <slot />
+
+    <!-- Session Management Modals -->
+    <ModalsSession-timeout-modal />
   </UDashboardGroup>
 </template>
 
@@ -40,7 +43,9 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const activeSessionStore = useActiveSessionStore()
+const { startMonitoring, stopMonitoring } = useSessionManager()
 const route = useRoute()
+
 const navItems = computed<NavigationMenuItem[][]>(() => [
   [
     { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/dashboard', active: route.path === '/dashboard' || route.path === '/dashboard/' },
@@ -54,8 +59,16 @@ const navItems = computed<NavigationMenuItem[][]>(() => [
   ],
 ])
 
+onMounted(() => {
+  startMonitoring()
+})
+
+onUnmounted(() => {
+  stopMonitoring()
+})
+
 function handleLogout() {
-  activeSessionStore.logout()
+  activeSessionStore.clearSession()
   navigateTo('/login')
 }
 </script>

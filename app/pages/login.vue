@@ -68,6 +68,18 @@ const { login } = useApi()
 const activeSessionStore = useActiveSessionStore()
 
 const loading = ref(false)
+const route = useRoute()
+
+onMounted(() => {
+  if (route.query.message) {
+    toast.add({
+      title: 'Session Info',
+      description: route.query.message as string,
+      color: 'info',
+      duration: 5000
+    })
+  }
+})
 
 async function onLoginSubmit(payload: { username: string; password: string }) {
   loading.value = true
