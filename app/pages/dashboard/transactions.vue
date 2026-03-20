@@ -43,7 +43,7 @@
                     <UIcon name="i-lucide-arrow-up-right" class="size-4" />
                   </div>
                   <span class="text-gray-900 dark:text-white">
-                    Sent to ••••{{ tx.toAccount?.slice(-4) || 'Unknown' }}
+                    Sent to {{ tx.toAccount || 'Unknown' }}
                   </span>
                 </div>
               </td>

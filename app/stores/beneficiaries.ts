@@ -10,7 +10,7 @@ export interface Beneficiary {
 }
 
 export const useBeneficiariesStore = defineStore('beneficiaries', () => {
-  // Static seed list — replace with fetchBeneficiaries() if a backend endpoint is added
+  // Static seed list
   const beneficiaries = ref<Beneficiary[]>([
     { id: '1', name: 'Amara Okafor', accountNumber: '4444444431', bank: 'TestBank', nickname: 'Amara' },
     { id: '2', name: 'Chuka Eze',    accountNumber: '5444444452', bank: 'TestBank', nickname: 'Chuka' },

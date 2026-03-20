@@ -116,7 +116,7 @@
             </div>
             <div>
               <p class="font-medium text-gray-900 dark:text-white">
-                {{ tx.narration || (tx.type === 'credit' ? 'Received from' : 'Sent to') }} {{ tx.toAccount ? '••••' + tx.toAccount.slice(-4) : '' }}
+                {{ tx.narration || (tx.type === 'credit' ? 'Received from' : 'Sent to') }} {{ tx.toAccount ? tx.toAccount : '' }}
               </p>
               <p class="text-sm text-gray-500 dark:text-gray-400">
                 {{ formatDate(tx.date) }}
