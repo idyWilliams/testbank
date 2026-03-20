@@ -5,8 +5,67 @@
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Send money securely to any account</p>
     </div>
 
+    <!-- ── Beneficiaries row ──────────────────────────────── -->
+    <UCard>
+      <template #header>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-lucide-users" class="size-4 text-primary" />
+            <span class="text-sm font-semibold text-gray-900 dark:text-white">Beneficiaries</span>
+          </div>
+          <span class="text-xs text-gray-400">Quick send</span>
+        </div>
+      </template>
+
+      <div class="flex gap-3 overflow-x-auto pb-1">
+        <button
+          v-for="b in beneficiariesStore.beneficiaries"
+          :key="b.id"
+          type="button"
+          :class="[
+            'flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border px-4 py-3 text-center transition-all hover:shadow-sm',
+            selectedBeneficiary?.id === b.id
+              ? 'border-primary bg-primary/5 dark:border-primary/60 dark:bg-primary/10 ring-1 ring-primary'
+              : 'border-gray-200 dark:border-gray-700 hover:border-primary/50 hover:bg-gray-50 dark:hover:bg-gray-800',
+          ]"
+          @click="selectBeneficiary(b)"
+        >
+          <!-- Avatar -->
+          <div
+            :class="[
+              'flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition-colors',
+              selectedBeneficiary?.id === b.id
+                ? 'bg-primary text-white'
+                : 'bg-primary/10 text-primary',
+            ]"
+          >
+            {{ (b.nickname || b.name).charAt(0).toUpperCase() }}
+          </div>
+          <span class="max-w-[80px] truncate text-xs font-semibold text-gray-800 dark:text-gray-200">
+            {{ b.nickname || b.name.split(' ')[0] }}
+          </span>
+          <span class="text-[10px] text-gray-400">••••{{ b.accountNumber.slice(-4) }}</span>
+        </button>
+
+        <!-- Clear selection -->
+        <button
+          v-if="selectedBeneficiary"
+          type="button"
+          class="flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 px-4 py-3 text-center hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
+          @click="clearBeneficiary"
+        >
+          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500">
+            <UIcon name="i-lucide-x" class="size-4" />
+          </div>
+          <span class="text-xs text-gray-400">Clear</span>
+        </button>
+      </div>
+    </UCard>
+
+    <!-- ── Main grid ──────────────────────────────────────── -->
     <div class="grid gap-6 lg:grid-cols-5">
-      <!-- ── Left: Transfer form ────────────────────────────── -->
+
+      <!-- ── Left: Transfer form ─────────────────────────── -->
       <UCard class="lg:col-span-3">
         <template #header>
           <div class="flex items-center gap-3">
@@ -14,7 +73,12 @@
               <UIcon name="i-lucide-send" class="size-5 text-primary" />
             </div>
             <div>
-              <h2 class="font-semibold text-gray-900 dark:text-white">New Transfer</h2>
+              <h2 class="font-semibold text-gray-900 dark:text-white">
+                <template v-if="selectedBeneficiary">
+                  Sending to <span class="text-primary">{{ selectedBeneficiary.name }}</span>
+                </template>
+                <template v-else>New Transfer</template>
+              </h2>
               <p class="text-xs text-gray-500 dark:text-gray-400">Fill in the details below</p>
             </div>
           </div>
@@ -22,7 +86,7 @@
 
         <form class="space-y-6" @submit.prevent="handleSubmit">
 
-          <!-- ── Step 1: Recipient ── -->
+          <!-- Step 1: Recipient -->
           <div class="space-y-4">
             <p class="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">Recipient</p>
 
@@ -36,11 +100,12 @@
                   placeholder="Enter account number"
                   size="lg"
                   class="flex-1 font-mono"
-                  :disabled="transferLoading"
+                  :disabled="transferLoading || !!selectedBeneficiary"
                   maxlength="10"
                   @blur="handleAccountBlur"
                 />
                 <UButton
+                  v-if="!selectedBeneficiary"
                   type="button"
                   variant="soft"
                   size="lg"
@@ -83,14 +148,7 @@
                 </div>
                 <div>
                   <p class="text-xs text-gray-500 dark:text-gray-400">Account Name</p>
-                  <p
-                    :class="[
-                      'font-semibold',
-                      form.accountName
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-gray-400',
-                    ]"
-                  >
+                  <p :class="['font-semibold', form.accountName ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-400']">
                     {{ enquiryLoading ? 'Verifying...' : form.accountName }}
                   </p>
                 </div>
@@ -105,11 +163,10 @@
 
           <div class="border-t border-gray-100 dark:border-gray-800" />
 
-          <!-- ── Step 2: Amount & narration ── -->
+          <!-- Step 2: Amount & narration -->
           <div class="space-y-4">
             <p class="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">Transaction Details</p>
 
-            <!-- Amount — styled as a big number input -->
             <div class="space-y-1.5">
               <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
                 Amount <span class="text-red-500">*</span>
@@ -131,7 +188,6 @@
               </p>
             </div>
 
-            <!-- Narration -->
             <div class="space-y-1.5">
               <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
                 Narration
@@ -145,7 +201,7 @@
                   placeholder="e.g. Rent payment, School fees…"
                   maxlength="100"
                   :disabled="transferLoading"
-                  class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-10 pr-4 py-3 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all disabled:opacity-60"
+                  class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-10 pr-16 py-3 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all disabled:opacity-60"
                 />
                 <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">{{ form.narration.length }}/100</span>
               </div>
@@ -154,7 +210,7 @@
 
           <div class="border-t border-gray-100 dark:border-gray-800" />
 
-          <!-- ── Step 3: PIN ── -->
+          <!-- Step 3: PIN -->
           <div class="space-y-4">
             <p class="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">Authorisation</p>
             <div class="space-y-1.5">
@@ -174,7 +230,6 @@
             </div>
           </div>
 
-          <!-- Error banner -->
           <div
             v-if="transferError"
             class="flex items-start gap-2 rounded-xl bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-600 dark:text-red-400"
@@ -183,7 +238,6 @@
             <span>{{ transferError }}</span>
           </div>
 
-          <!-- Submit -->
           <UButton
             type="submit"
             size="lg"
@@ -191,17 +245,15 @@
             :loading="transferLoading"
             :disabled="!canSubmit"
             icon="i-lucide-send-horizontal"
-            class="mt-2"
           >
             {{ transferLoading ? 'Processing transfer…' : 'Confirm Transfer' }}
           </UButton>
         </form>
       </UCard>
 
-      <!-- ── Right: Summary + info ──────────────────────────── -->
+      <!-- ── Right: Summary + balance ───────────────────────── -->
       <div class="lg:col-span-2 space-y-4">
 
-        <!-- Live summary card -->
         <Transition name="slide-fade">
           <UCard v-if="form.accountName" class="border-emerald-200 dark:border-emerald-800/80 bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/10 dark:to-gray-900">
             <template #header>
@@ -219,6 +271,10 @@
                 <dt class="text-gray-500 dark:text-gray-400 shrink-0">Account</dt>
                 <dd class="font-mono text-sm text-gray-900 dark:text-white text-right">{{ form.toAccount }}</dd>
               </div>
+              <div v-if="selectedBeneficiary" class="flex justify-between gap-4">
+                <dt class="text-gray-500 dark:text-gray-400 shrink-0">Bank</dt>
+                <dd class="text-gray-900 dark:text-white text-right">{{ selectedBeneficiary.bank }}</dd>
+              </div>
               <div v-if="form.narration" class="flex justify-between gap-4">
                 <dt class="text-gray-500 dark:text-gray-400 shrink-0">Note</dt>
                 <dd class="text-gray-900 dark:text-white text-right line-clamp-2">{{ form.narration }}</dd>
@@ -231,7 +287,6 @@
           </UCard>
         </Transition>
 
-        <!-- Your balance -->
         <UCard variant="subtle">
           <div class="flex items-center justify-between">
             <div class="space-y-0.5">
@@ -247,7 +302,6 @@
           </div>
         </UCard>
 
-        <!-- Security info -->
         <UCard variant="subtle" class="border-dashed">
           <div class="flex gap-3">
             <UIcon name="i-lucide-shield-check" class="mt-0.5 size-5 shrink-0 text-primary" />
@@ -262,7 +316,6 @@
       </div>
     </div>
 
-    <!-- PIN setup modal -->
     <ModalsPin-setup-modal
       v-model:open="showPinModal"
       @success="onPinSetupSuccess"
@@ -271,13 +324,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useTransactionsStore } from '~/stores/transactions'
 import { useAccountStore } from '~/stores/account'
+import { useBeneficiariesStore } from '~/stores/beneficiaries'
 
 const { nameEnquiry, transferFunds } = useApi()
 const transactionsStore = useTransactionsStore()
 const accountStore = useAccountStore()
+const beneficiariesStore = useBeneficiariesStore()
 const activeSessionStore = useActiveSessionStore()
 const toast = useToast()
 
@@ -296,12 +351,38 @@ const transferError = ref('')
 const amountError = ref('')
 const showPinModal = ref(false)
 
-onMounted(() => {
-  if (!activeSessionStore.hasPin) {
-    showPinModal.value = true
+// Currently selected beneficiary (null = manual entry)
+const selectedBeneficiary = computed(() => beneficiariesStore.selectedBeneficiary)
+
+// Pre-fill form when a beneficiary is selected
+watch(selectedBeneficiary, (b) => {
+  if (b) {
+    form.value.toAccount = b.accountNumber
+    form.value.accountName = b.name
+    enquiryError.value = ''
   }
-  accountStore.fetchAccountDetails()
 })
+
+onMounted(() => {
+  if (!activeSessionStore.hasPin) showPinModal.value = true
+  accountStore.fetchAccountDetails()
+  // If a beneficiary was pre-selected (e.g. from another page), apply it
+  if (beneficiariesStore.selectedBeneficiary) {
+    form.value.toAccount = beneficiariesStore.selectedBeneficiary.accountNumber
+    form.value.accountName = beneficiariesStore.selectedBeneficiary.name
+  }
+})
+
+function selectBeneficiary(b: typeof beneficiariesStore.beneficiaries[0]) {
+  beneficiariesStore.selectBeneficiary(b)
+}
+
+function clearBeneficiary() {
+  beneficiariesStore.selectBeneficiary(null)
+  form.value.toAccount = ''
+  form.value.accountName = ''
+  enquiryError.value = ''
+}
 
 const canSubmit = computed(() =>
   !!form.value.accountName &&
@@ -311,9 +392,7 @@ const canSubmit = computed(() =>
   !transferLoading.value
 )
 
-function onPinSetupSuccess() {
-  // PIN was set, nothing extra needed – the form is now ready to use
-}
+function onPinSetupSuccess() {}
 
 async function handleNameEnquiry() {
   const account = form.value.toAccount.trim()
@@ -332,7 +411,7 @@ async function handleNameEnquiry() {
 }
 
 function handleAccountBlur() {
-  if (form.value.toAccount && !form.value.accountName) {
+  if (form.value.toAccount && !form.value.accountName && !selectedBeneficiary.value) {
     handleNameEnquiry()
   }
 }
@@ -341,22 +420,10 @@ async function handleSubmit() {
   amountError.value = ''
   transferError.value = ''
 
-  if (!activeSessionStore.hasPin) {
-    showPinModal.value = true
-    return
-  }
-  if (!form.value.accountName) {
-    enquiryError.value = 'Please verify the recipient account first.'
-    return
-  }
-  if (!form.value.amount || form.value.amount <= 0) {
-    amountError.value = 'Please enter a valid amount greater than ₦0.'
-    return
-  }
-  if (form.value.pin.length !== 4) {
-    transferError.value = 'Please enter your 4-digit transaction PIN.'
-    return
-  }
+  if (!activeSessionStore.hasPin) { showPinModal.value = true; return }
+  if (!form.value.accountName) { enquiryError.value = 'Please verify the recipient account first.'; return }
+  if (!form.value.amount || form.value.amount <= 0) { amountError.value = 'Please enter a valid amount greater than ₦0.'; return }
+  if (form.value.pin.length !== 4) { transferError.value = 'Please enter your 4-digit transaction PIN.'; return }
 
   transferLoading.value = true
   try {
@@ -366,10 +433,7 @@ async function handleSubmit() {
       pin: form.value.pin,
     })
 
-    // Update balance immediately from the response
-    if (typeof result.newBalance === 'number') {
-      accountStore.setBalance(result.newBalance)
-    }
+    if (typeof result.newBalance === 'number') accountStore.setBalance(result.newBalance)
 
     toast.add({
       title: 'Transfer Successful! 🎉',
@@ -378,34 +442,23 @@ async function handleSubmit() {
       duration: 6000,
     })
 
+    beneficiariesStore.selectBeneficiary(null)
     await transactionsStore.fetchTransactions(true)
     await navigateTo('/dashboard/transactions')
   } catch (err: any) {
-    transferError.value =
-      err?.data?.statusMessage || err?.message || 'Transfer failed. Please try again.'
-    form.value.pin = '' // clear PIN on error
+    transferError.value = err?.data?.statusMessage || err?.message || 'Transfer failed. Please try again.'
+    form.value.pin = ''
   } finally {
     transferLoading.value = false
   }
 }
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 2,
-  }).format(amount)
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2 }).format(amount)
 }
 </script>
 
 <style scoped>
-.slide-fade-enter-active,
-.slide-fade-leave-active {
-  transition: all 0.25s ease;
-}
-.slide-fade-enter-from,
-.slide-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
-}
+.slide-fade-enter-active, .slide-fade-leave-active { transition: all 0.25s ease; }
+.slide-fade-enter-from, .slide-fade-leave-to { opacity: 0; transform: translateY(-8px); }
 </style>
